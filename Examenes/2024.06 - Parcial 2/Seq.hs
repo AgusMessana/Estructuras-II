@@ -1,7 +1,9 @@
 module Seq where
 
-import Prelude hiding (map, filter, length, take, drop, zip)
-import qualified Prelude as P
+import Data.Function (on)
+import Data.List qualified as L
+import Prelude hiding (drop, filter, length, map, take, zip)
+import Prelude qualified as P
 
 type Seq a = [a]
 
@@ -18,7 +20,7 @@ nth :: Seq a -> Int -> a
 nth s i = s !! i
 
 tabulate :: (Int -> a) -> Int -> Seq a
-tabulate f n = P.map f [0 .. n-1]
+tabulate f n = P.map f [0 .. n - 1]
 
 map :: (a -> b) -> Seq a -> Seq b
 map = P.map
@@ -42,4 +44,16 @@ reduce f b s = b `f` foldr1 f s
 -- scan exclusivo: la posicion i tiene la reduccion de los primeros i
 scan :: (a -> a -> a) -> a -> Seq a -> (Seq a, a)
 scan f b s = (P.init acums, P.last acums)
-  where acums = P.scanl f b s
+  where
+    acums = P.scanl f b s
+
+-- collect: agrupa por clave, resultado ordenado por clave
+collect :: (Ord a) => Seq (a, b) -> Seq (a, Seq b)
+collect s =
+  P.map
+    (\g -> (fst (head g), P.map snd g))
+    (L.groupBy ((==) `on` fst) (L.sortOn fst s))
+
+-- join: aplana una secuencia de secuencias
+join :: Seq (Seq a) -> Seq a
+join = concat
